@@ -1,0 +1,12 @@
+[
+  {
+    "id": "youtube-refresh-token",
+    "status": "ACTIVE",
+    "baseRelease": "v2.23.0",
+    "issue": 1595,
+    "pullRequest": 1884,
+    "branch": "patch/youtube-refresh-token-v2.23.0",
+    "image": "ghcr.io/antoine97419/postiz-corrections:v2.23.0-patch.1",
+    "issueTitle": "[Upstream ready] Remove YouTube refresh-token patch"
+  }
+]

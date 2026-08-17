@@ -1,0 +1,55 @@
+name: Upstream patch watch
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check active patches against the latest stable release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result="$(scripts/check-upstream-patches.sh)"
+          printf '%s\n' "$result"
+          {
+            echo 'result<<EOF'
+            printf '%s\n' "$result"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create one upstream-ready issue for YouTube OAuth
+        if: contains(steps.check.outputs.result, 'PATCH_READY youtube-refresh-token ')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RESULT: ${{ steps.check.outputs.result }}
+        run: |
+          marker='<!-- upstream-ready:youtube-refresh-token -->'
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 200 --json body --jq "[.[] | select(.body != null and (.body | contains(\"$marker\")))] | length")"
+          if [[ "$existing" != '0' ]]; then
+            echo 'The upstream-ready issue already exists.'
+            exit 0
+          fi
+
+          release="$(printf '%s\n' "$CHECK_RESULT" | awk '/^PATCH_READY youtube-refresh-token / {print $3; exit}')"
+          title="[Upstream ready] Remove YouTube refresh-token patch — fixed in $release"
+          body="${marker}
+
+          The source of official stable release **${release}** contains the guarantees tracked for the local YouTube refresh-token patch.
+
+          - Upstream PR: https://github.com/gitroomhq/postiz-app/pull/1884
+          - Local patch: \`youtube-refresh-token\` in \`PATCHES.md\`
+          - Candidate official image: \`ghcr.io/gitroomhq/postiz-app:${release}\`
+
+          Before migration, run \`scripts/check-upstream-patches.sh\` again and confirm that **every** active patch is ready in the same release. Then follow \`DEPLOYMENT.md\`: backup, test the official image, replace only the Postiz service, and verify health/logs/runtime code. Keep this repository and mark the patch \`RESOLVED_UPSTREAM\` only after a successful migration."
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
