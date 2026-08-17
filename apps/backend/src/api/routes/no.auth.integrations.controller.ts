@@ -24,6 +24,7 @@ import {
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+import { mergeReconnectedAuth } from '@gitroom/nestjs-libraries/integrations/oauth-credentials';
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -139,11 +140,7 @@ export class NoAuthIntegrationsController {
             // keep the fresh refresh token and expiration from the new
             // authentication, otherwise the stored refresh token is wiped and
             // the channel breaks again as soon as the access token expires
-            return res({
-              ...newAuth,
-              refreshToken: auth.refreshToken,
-              expiresIn: auth.expiresIn,
-            });
+            return res(mergeReconnectedAuth(auth, newAuth));
           } catch (err: any) {
             return res({
               error: err.message,

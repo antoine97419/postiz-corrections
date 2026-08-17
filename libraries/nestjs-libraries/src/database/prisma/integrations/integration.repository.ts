@@ -6,6 +6,7 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
+import { nonEmptyRefreshTokenUpdate } from '@gitroom/nestjs-libraries/integrations/oauth-credentials';
 
 @Injectable()
 export class IntegrationRepository {
@@ -285,7 +286,7 @@ export class IntegrationRepository {
         providerIdentifier: provider,
         token,
         // never wipe a stored refresh token with an empty one
-        ...(refreshToken ? { refreshToken } : {}),
+        ...nonEmptyRefreshTokenUpdate(refreshToken),
         ...(expiresIn
           ? { tokenExpiration: new Date(Date.now() + expiresIn * 1000) }
           : {}),

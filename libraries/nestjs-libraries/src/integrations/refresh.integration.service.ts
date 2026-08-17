@@ -7,6 +7,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { TemporalService } from 'nestjs-temporal-core';
+import { logSanitizedProviderError } from '@gitroom/nestjs-libraries/integrations/oauth-credentials';
 
 @Injectable()
 export class RefreshIntegrationService {
@@ -16,12 +17,19 @@ export class RefreshIntegrationService {
     private _integrationService: IntegrationService,
     private _temporalService: TemporalService
   ) {}
-  async refresh(integration: Integration, cause = ''): Promise<false | AuthTokenDetails> {
+  async refresh(
+    integration: Integration,
+    cause = ''
+  ): Promise<false | AuthTokenDetails> {
     const socialProvider = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     );
 
-    const refresh = await this.refreshProcess(integration, socialProvider, cause);
+    const refresh = await this.refreshProcess(
+      integration,
+      socialProvider,
+      cause
+    );
 
     if (!refresh) {
       return false as const;
@@ -53,7 +61,11 @@ export class RefreshIntegrationService {
     );
   }
 
-  public async startRefreshWorkflow(orgId: string, id: string, integration: SocialProvider) {
+  public async startRefreshWorkflow(
+    orgId: string,
+    id: string,
+    integration: SocialProvider
+  ) {
     if (!integration.refreshCron) {
       return false;
     }
@@ -62,7 +74,7 @@ export class RefreshIntegrationService {
       .getRawClient()
       ?.workflow.start(`refreshTokenWorkflow`, {
         workflowId: `refresh_${id}`,
-        args: [{integrationId: id, organizationId: orgId}],
+        args: [{ integrationId: id, organizationId: orgId }],
         taskQueue: 'main',
         workflowIdConflictPolicy: 'TERMINATE_EXISTING',
       });
@@ -83,9 +95,9 @@ export class RefreshIntegrationService {
 
     if (!refresh || !refresh.accessToken) {
       if (refreshError) {
-        console.error(
+        logSanitizedProviderError(
           `Could not refresh ${integration.providerIdentifier} integration ${integration.id}`,
-          refreshError?.response?.data || refreshError?.message || refreshError
+          refreshError
         );
       }
 
@@ -118,9 +130,9 @@ export class RefreshIntegrationService {
         refresh.accessToken
       );
     } catch (err: any) {
-      console.error(
+      logSanitizedProviderError(
         `Could not reconnect ${integration.providerIdentifier} integration ${integration.id} after a successful token refresh`,
-        err?.response?.data || err?.message || err
+        err
       );
       throw err;
     }
