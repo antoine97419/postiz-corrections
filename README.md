@@ -7,6 +7,52 @@
   </a>
 </p>
 
+## Fork de corrections Postiz
+
+Ce dépôt est le fork durable `antoine97419/postiz-corrections`, utilisé comme
+intermédiaire entre `gitroomhq/postiz-app` et l'instance de production quand un
+bug upstream n'est pas encore livré dans une release stable officielle. La
+branche `main` reste au plus près de l'upstream ; chaque composition de patchs
+part d'un tag stable officiel sur une branche `patch/<bug>-vX.Y.Z`.
+
+Le registre des correctifs actifs, leurs tests et leurs conditions de retrait
+est dans [`PATCHES.md`](PATCHES.md). Les procédures de déploiement, rollback et
+retour à l'image officielle sont dans [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+Workflow permanent :
+
+```text
+nouveau bug Postiz
+        ↓
+vérifier issue, PR et dernière release stable upstream
+        ↓
+créer patch/<bug>-vX.Y.Z depuis le tag stable
+        ↓
+documenter PATCHES.md, corriger et tester
+        ↓
+tag vX.Y.Z-patch.N → image GHCR custom → déploiement contrôlé
+        ↓
+scripts/check-upstream-patches.sh + surveillance GitHub Actions
+        ↓
+release stable contenant tous les patchs actifs
+        ↓
+backup, test et retour éventuel à l'image officielle
+```
+
+Le fork, son historique et ses anciens tags restent conservés même lorsque le
+nombre de patchs actifs revient à zéro. Pour synchroniser :
+
+```bash
+git fetch upstream --tags --prune
+git switch main
+git merge --no-edit upstream/main
+git push origin main
+```
+
+Ne jamais baser une image de production directement sur `main` : vérifier et
+utiliser le dernier tag stable officiel, puis porter uniquement les patchs
+encore nécessaires.
+
 <p align="center">
 <a href="https://opensource.org/license/agpl-v3">
   <img src="https://img.shields.io/badge/License-AGPL%203.0-blue.svg" alt="License">
